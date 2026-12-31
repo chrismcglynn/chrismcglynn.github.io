@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Finishing sign-in…</title>
+<body style="font:17px -apple-system,system-ui,sans-serif;max-width:30em;margin:18vh auto;padding:0 24px;text-align:center;color:#1d1d1f">
+<h2 id="title">Finishing sign-in…</h2>
+<p id="text" style="color:#6e6e73">Sending you back to your own server.</p>
+<script>
+// Tesla sends the browser here after sign-in. The part of `state` after the dot is the address of the
+// owner's server on their home network; the browser is passed on to it. Only private addresses are accepted,
+// and nothing is stored or sent anywhere else.
+(function () {
+  var fail = function (why) {
+    document.getElementById("title").textContent = "Could not finish sign-in";
+    document.getElementById("text").textContent = why;
+  };
+  var state = new URLSearchParams(location.search).get("state") || "";
+  var part = (state.split(".")[1] || "").replace(/-/g, "+").replace(/_/g, "/");
+  var target;
+  try { target = new URL(atob(part)); } catch (e) { return fail("This link is missing its return address. Start again from the app."); }
+  var host = target.hostname;
+  var isPrivate = host === "localhost" || /\.local$/.test(host) ||
+    /^(10\.|192\.168\.|127\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host);
+  if (!isPrivate || (target.protocol !== "http:" && target.protocol !== "https:")) {
+    return fail("The return address is not on a home network. Start again from the app.");
+  }
+  location.replace(target.origin + "/tesla/callback" + location.search);
+})();
+</script>
+</body>
